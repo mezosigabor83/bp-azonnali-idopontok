@@ -70,6 +70,18 @@ const exactButton = (page, name) => page.getByRole('button', { name, exact: true
 const visible = locator => locator.filter({ visible: true });
 const emptyMonth = page => visible(page.getByText(/No slot available this month/i));
 
+function normalizeBookingDate(value) {
+  const parts = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(value);
+  if (!parts) throw Error('Érvénytelen dátum a foglalóban: ' + value);
+  const [, year, month, day] = parts;
+  const date = `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;
+  const parsed = new Date(date + 'T00:00:00Z');
+  if (Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== date) {
+    throw Error('Érvénytelen dátum a foglalóban: ' + value);
+  }
+  return date;
+}
+
 async function selectMonth(page, date) {
   const fields = page.locator('select:visible');
   const month = fields.filter({ has: page.locator('option').filter({ hasText: /^January$/ }) });
@@ -91,7 +103,7 @@ async function firstAvailableDate(page) {
   await day.or(empty).first().waitFor();
   if (!(await empty.count())) {
     await page.locator('li.widgets-time-slot:visible').first().waitFor();
-    const date = await day.getAttribute('data-id');
+    const date = normalizeBookingDate(await day.getAttribute('data-id'));
     return date >= from && date < until ? date : null;
   }
 
@@ -99,11 +111,12 @@ async function firstAvailableDate(page) {
   while (month.toISOString().slice(0, 10) < until) {
     await selectMonth(page, month);
     const monthKey = month.toISOString().slice(0, 7);
-    const selectedDay = page.locator(`td.selectable.selected[data-id^="${monthKey}-"]:visible`);
+    const unpaddedMonthKey = `${month.getUTCFullYear()}-${month.getUTCMonth() + 1}`;
+    const selectedDay = day.and(page.locator(`[data-id^="${monthKey}-"], [data-id^="${unpaddedMonthKey}-"]`));
     await selectedDay.or(empty).first().waitFor();
     if (!(await empty.count())) {
       await page.locator('li.widgets-time-slot:visible').first().waitFor();
-      const date = await selectedDay.getAttribute('data-id');
+      const date = normalizeBookingDate(await selectedDay.getAttribute('data-id'));
       if (date >= from && date < until) return date;
     }
     month.setUTCMonth(month.getUTCMonth() + 1);
