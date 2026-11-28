@@ -43,6 +43,19 @@ let incomplete = [];
 const clinics = ['haller', 'bartok', 'aradi', 'pesti'];
 const isDate = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value);
 
+function normalizeAvailabilityDate(value) {
+  if (typeof value !== 'string') throw new Error('Érvénytelen időpontdátum.');
+  const parts = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(value);
+  if (!parts) throw new Error('Érvénytelen időpontdátum.');
+  const [, year, month, day] = parts;
+  const date = `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;
+  const parsed = new Date(date + 'T00:00:00Z');
+  if (Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== date) {
+    throw new Error('Érvénytelen időpontdátum.');
+  }
+  return date;
+}
+
 function applyUpdate(data) {
   if (!data || !isDate(data.from) || !isDate(data.until) || data.from >= data.until ||
       !Array.isArray(data.incomplete) || !data.incomplete.every(key => clinics.includes(key)) ||
@@ -50,11 +63,15 @@ function applyUpdate(data) {
         profile && typeof profile.name === 'string' && /^[a-z0-9-]+$/.test(profile.path) &&
         typeof profile.waitlistOnly === 'boolean' && profile.availability &&
         typeof profile.availability === 'object' && !Array.isArray(profile.availability) &&
-        Object.entries(profile.availability).every(([key, date]) => clinics.includes(key) && isDate(date))) ||
+        Object.keys(profile.availability).every(key => clinics.includes(key))) ||
       new Set(data.profiles.map(profile => profile.path)).size !== data.profiles.length) {
     throw new Error('Érvénytelen ellenőrzési fájl.');
   }
-  profiles = data.profiles;
+  profiles = data.profiles.map(profile => ({
+    ...profile,
+    availability: Object.fromEntries(Object.entries(profile.availability).map(([key, date]) =>
+      [key, normalizeAvailabilityDate(date)]))
+  }));
   period = {from:data.from, until:data.until};
   incomplete = data.incomplete;
 }
