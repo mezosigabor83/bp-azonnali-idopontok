@@ -2,7 +2,7 @@ const { chromium } = require('playwright');
 const { writeFile, rename } = require('node:fs/promises');
 const { join } = require('node:path');
 
-const site = 'https://dev.budapestpszichologia.hu/munkatarsak/';
+const site = 'https://budapestpszichologia.hu/munkatarsak/';
 const clinics = {
   haller: /Haller utca 88/i,
   bartok: /Bartók Béla út 9/i,
