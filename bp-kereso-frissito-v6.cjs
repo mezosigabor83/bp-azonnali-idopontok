@@ -18,7 +18,6 @@ const profiles = [
   {"name": "Buzás Barnabás", "path": "buzas-barnabas", "expected": ["bartok"]},
   {"name": "Csigó Bianka", "path": "csigo-bianka", "expected": ["pesti"]},
   {"name": "Dudás Krisztián", "path": "dudas-krisztian-sandor", "expected": ["aradi", "haller"]},
-  {"name": "Fodor Gellért", "path": "fodor-gellert", "expected": ["haller"]},
   {"name": "Fülöp Kinga", "path": "fulop-kinga", "expected": ["aradi", "haller"]},
   {"name": "Gaál Bertalan", "path": "gaal-bertalan", "expected": ["bartok"]},
   {"name": "Garaj Zsuzsanna", "path": "garaj-zsuzsanna", "expected": ["bartok"]},
