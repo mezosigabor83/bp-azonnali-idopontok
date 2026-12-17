@@ -46,7 +46,6 @@ const profiles = [
   {"name": "Oszik Márta", "path": "oszik-marta", "expected": ["haller"]},
   {"name": "Pál Janka", "path": "pal-janka", "expected": ["haller"]},
   {"name": "Patai Veronika", "path": "patai-veronika", "expected": ["bartok"]},
-  {"name": "Puly-Hernádi Judit", "path": "hernadi-judit", "expected": ["haller"]},
   {"name": "Rubóczki Klaudia", "path": "ruboczki-klaudia", "expected": ["bartok", "haller"]},
   {"name": "Sápi Andrea", "path": "sapi-andrea", "expected": ["bartok"]},
   {"name": "Séra Krisztina", "path": "sera-krisztina", "expected": ["bartok", "haller", "pesti"]},
