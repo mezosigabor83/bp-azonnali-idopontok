@@ -218,68 +218,54 @@ async function selectMonth(page, date) {
   }
 }
 
-async function firstAvailableDate(page) {
-  const day = page.locator(
-    'td.selectable.selected[data-id]:visible'
-  );
-
-  const empty = emptyMonth(page);
-
-  await day.or(empty).first().waitFor();
-
-  if (!(await empty.count())) {
-    await page.locator(
-      'li.widgets-time-slot:visible'
-    ).first().waitFor();
-
-    const date = normalizeBookingDate(
-      await day.getAttribute('data-id')
-    );
-
-    if (date >= from && date < until) {
-      return date;
+// A hónapváltás után a régi üres állapot nem tekinthető eredménynek.
+async function calendarState(page, monthKey) {
+  const deadline = Date.now() + 20000;
+  let previous = '';
+  let stableSince = 0;
+  while (Date.now() < deadline) {
+    const state = await page.evaluate(() => {
+      const visible = el => !!el && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
+      const days = [...document.querySelectorAll('td[data-id]')].filter(visible);
+      const selected = days.filter(el => el.matches('.selectable.selected'));
+      const slots = [...document.querySelectorAll('li.widgets-time-slot')].filter(visible);
+      const empty = [...document.querySelectorAll('body *')].some(el =>
+        el.childElementCount === 0 && visible(el) && /No slot available this month/i.test(el.textContent));
+      return { dates: days.map(el => el.getAttribute('data-id')),
+        selected: selected.map(el => el.getAttribute('data-id')),
+        slots: slots.map(el => el.innerText.trim()), empty };
+    });
+    const dates = state.dates.map(normalizeBookingDate);
+    const selected = state.selected.map(normalizeBookingDate);
+    const inMonth = dates.some(d => d.startsWith(monthKey + '-'));
+    const valid = inMonth && selected.length === 1 && selected[0].startsWith(monthKey + '-') && state.slots.length > 0 && !state.empty;
+    const noSlots = inMonth && state.empty && selected.length === 0 && state.slots.length === 0;
+    const signature = JSON.stringify(state);
+    if ((!valid && !noSlots) || signature !== previous) {
+      previous = signature;
+      stableSince = Date.now();
+    } else if (Date.now() - stableSince >= (noSlots ? 2500 : 800)) {
+      return valid ? selected[0] : null;
     }
+    await page.waitForTimeout(250);
   }
+  throw Error('A naptár állapota nem igazolható: ' + monthKey);
+}
 
-  const month = new Date(
-    from.slice(0, 7) + '-01T00:00:00Z'
-  );
-
+async function firstAvailableDate(page) {
+  const day = page.locator('td.selectable.selected[data-id]:visible');
+  await day.or(emptyMonth(page)).first().waitFor();
+  const month = new Date(from.slice(0, 7) + '-01T00:00:00Z');
   while (month.toISOString().slice(0, 10) < until) {
+    const monthKey = month.toISOString().slice(0, 7);
     await selectMonth(page, month);
-
-    const monthKey =
-      month.toISOString().slice(0, 7);
-
-    const unpaddedMonthKey =
-      `${month.getUTCFullYear()}-${month.getUTCMonth() + 1}`;
-
-    const selectedDay = day.and(
-      page.locator(
-        `[data-id^="${monthKey}-"], ` +
-        `[data-id^="${unpaddedMonthKey}-"]`
-      )
-    );
-
-    await selectedDay.or(empty).first().waitFor();
-
-    if (!(await empty.count())) {
-      await page.locator(
-        'li.widgets-time-slot:visible'
-      ).first().waitFor();
-
-      const date = normalizeBookingDate(
-        await selectedDay.getAttribute('data-id')
-      );
-
-      if (date >= from && date < until) {
-        return date;
-      }
+    const date = await calendarState(page, monthKey);
+    if (date && date >= from && date < until) return date;
+    if (date && date < from) {
+      throw Error('A kiválasztott dátum a keresési időszak előtt van: ' + date);
     }
-
     month.setUTCMonth(month.getUTCMonth() + 1);
   }
-
   return null;
 }
 
@@ -318,6 +304,7 @@ async function booking(
 
   const date = await firstAvailableDate(page);
 
+  console.log('    Szoba:', room?.label ?? fallback, '—', date ?? 'Nincs időpont a vizsgált időszakban');
   if (date) {
     record(room?.key ?? fallback, date);
   }
@@ -548,6 +535,7 @@ async function checkProfile(
 
           const value = await firstAvailableDate(page);
 
+          console.log('    Rendelő:', keys[0], '—', value ?? 'Nincs időpont a vizsgált időszakban');
           if (value) {
             record(keys[0], value);
           }
