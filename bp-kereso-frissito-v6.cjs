@@ -24,7 +24,6 @@ const profiles = [
   {"name": "Garaj Zsuzsanna", "path": "garaj-zsuzsanna", "expected": ["bartok"]},
   {"name": "Géczi-Répássy Helga", "path": "geczy-repassy-helga", "expected": ["haller"]},
   {"name": "Gusztonyi Péter", "path": "gusztonyi-peter", "expected": ["aradi"]},
-  {"name": "Györki Brigitta", "path": "gyorki-brigitta", "expected": ["aradi"]},
   {"name": "Hámornyik László", "path": "hamornyik-laszlo", "expected": ["haller"]},
   {"name": "Homoki Lilla", "path": "homoki-lilla", "expected": ["bartok"]},
   {"name": "Homonnai Mónika", "path": "homonnai-monika", "expected": ["aradi", "haller"]},
@@ -41,7 +40,6 @@ const profiles = [
   {"name": "Molnár Gabriella", "path": "molnar-gabriella", "expected": ["bartok", "haller"]},
   {"name": "Morák Tímea", "path": "morak-timea", "expected": ["aradi", "haller"]},
   {"name": "Nagy Dóra", "path": "nagy-dora", "expected": ["pesti"]},
-  {"name": "Nagy Eszter", "path": "nagy-eszter", "expected": ["bartok"]},
   {"name": "Németh-Dene Zsófia", "path": "nemeth-dene-zsofia", "expected": ["pesti"]},
   {"name": "Oszik Márta", "path": "oszik-marta", "expected": ["haller"]},
   {"name": "Pál Janka", "path": "pal-janka", "expected": ["haller"]},
@@ -53,7 +51,6 @@ const profiles = [
   {"name": "Szabó Alexandra", "path": "szabo-alexandra", "expected": ["bartok"]},
   {"name": "Szabó Luca", "path": "szabo-luca", "expected": ["haller"]},
   {"name": "Szépvölgyi Doroti", "path": "szepvolgyi-doroti-pszichologus", "expected": ["bartok", "haller"]},
-  {"name": "Szűcs Dániel", "path": "szucs-daniel", "expected": ["bartok"]},
   {"name": "Tóth Adél", "path": "toth-adel", "expected": ["haller"]},
   {"name": "Varga Ágnes", "path": "varga-agnes", "expected": ["aradi", "haller"]},
   {"name": "Sarkadi Bálint", "path": "sarkadi-balint", "expected": []}
