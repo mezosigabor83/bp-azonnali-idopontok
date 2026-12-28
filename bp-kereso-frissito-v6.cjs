@@ -3,6 +3,8 @@ const { writeFile, rename } = require('node:fs/promises');
 const { join } = require('node:path');
 
 const site = 'https://budapestpszichologia.hu/munkatarsak/';
+const directory = 'https://budapestpszichologia.hu/munkatarsaink/';
+
 const clinics = {
   haller: /Haller utca 88/i,
   bartok: /Bartók Béla út 9/i,
@@ -10,77 +12,117 @@ const clinics = {
   pesti: /Pesti út 70/i
 };
 
-const profiles = [
-  {"name": "Ágics Enikő", "path": "agics-eniko", "expected": ["bartok", "haller"]},
-  {"name": "Balázs Eszter", "path": "balazs-eszter", "expected": ["aradi"]},
-  {"name": "Barta Beatrix", "path": "barta-beatrix", "expected": ["bartok", "haller"]},
-  {"name": "Békefi Róbert", "path": "bekefi-robert", "expected": ["aradi", "haller"]},
-  {"name": "Béres Orsolya", "path": "beres-orsolya", "expected": ["pesti"]},
-  {"name": "Buzás Barnabás", "path": "buzas-barnabas", "expected": ["bartok"]},
-  {"name": "Csigó Bianka", "path": "csigo-bianka", "expected": ["pesti"]},
-  {"name": "Dudás Krisztián", "path": "dudas-krisztian-sandor", "expected": ["aradi", "haller"]},
-  {"name": "Fülöp Kinga", "path": "fulop-kinga", "expected": ["aradi", "haller"]},
-  {"name": "Gaál Bertalan", "path": "gaal-bertalan", "expected": ["bartok"]},
-  {"name": "Garaj Zsuzsanna", "path": "garaj-zsuzsanna", "expected": ["bartok"]},
-  {"name": "Géczi-Répássy Helga", "path": "geczy-repassy-helga", "expected": ["haller"]},
-  {"name": "Gusztonyi Péter", "path": "gusztonyi-peter", "expected": ["aradi"]},
-  {"name": "Hámornyik László", "path": "hamornyik-laszlo", "expected": ["haller"]},
-  {"name": "Homoki Lilla", "path": "homoki-lilla", "expected": ["bartok"]},
-  {"name": "Homonnai Mónika", "path": "homonnai-monika", "expected": ["aradi", "haller"]},
-  {"name": "Jancsó Réka Adél", "path": "jancso-reka", "expected": ["aradi"]},
-  {"name": "Kálmán Rita", "path": "kalman-rita", "expected": ["haller"]},
-  {"name": "Károly Fruzsina", "path": "karoly-fruzsina", "expected": ["haller"]},
-  {"name": "Kertész Erika", "path": "kertesz-erika", "expected": ["bartok"]},
-  {"name": "Kim Karina", "path": "kim-karina", "expected": ["haller"]},
-  {"name": "Kovács Sándor", "path": "kovacs-sandor", "expected": ["pesti"]},
-  {"name": "Lepedus Orsolya", "path": "lepedus-orsolya", "expected": ["haller"]},
-  {"name": "Lőrincz Gergő", "path": "lorincz-gergo", "expected": ["bartok"]},
-  {"name": "Lukács-Figula Fruzsina", "path": "lukacs-figula-fruzsina", "expected": ["pesti"]},
-  {"name": "Máté Zsuzsa", "path": "mate-zsuzsa", "expected": ["aradi", "bartok", "haller"]},
-  {"name": "Molnár Gabriella", "path": "molnar-gabriella", "expected": ["bartok", "haller"]},
-  {"name": "Morák Tímea", "path": "morak-timea", "expected": ["aradi", "haller"]},
-  {"name": "Nagy Dóra", "path": "nagy-dora", "expected": ["pesti"]},
-  {"name": "Németh-Dene Zsófia", "path": "nemeth-dene-zsofia", "expected": ["pesti"]},
-  {"name": "Oszik Márta", "path": "oszik-marta", "expected": ["haller"]},
-  {"name": "Pál Janka", "path": "pal-janka", "expected": ["haller"]},
-  {"name": "Patai Veronika", "path": "patai-veronika", "expected": ["bartok"]},
-  {"name": "Rubóczki Klaudia", "path": "ruboczki-klaudia", "expected": ["bartok", "haller"]},
-  {"name": "Sápi Andrea", "path": "sapi-andrea", "expected": ["bartok"]},
-  {"name": "Séra Krisztina", "path": "sera-krisztina", "expected": ["bartok", "haller", "pesti"]},
-  {"name": "Soós Tekla Sára", "path": "soos-tekla-sara", "expected": ["aradi"]},
-  {"name": "Szabó Alexandra", "path": "szabo-alexandra", "expected": ["bartok"]},
-  {"name": "Szabó Luca", "path": "szabo-luca", "expected": ["haller"]},
-  {"name": "Szépvölgyi Doroti", "path": "szepvolgyi-doroti-pszichologus", "expected": ["bartok", "haller"]},
-  {"name": "Tóth Adél", "path": "toth-adel", "expected": ["haller"]},
-  {"name": "Varga Ágnes", "path": "varga-agnes", "expected": ["aradi", "haller"]},
-  {"name": "Sarkadi Bálint", "path": "sarkadi-balint", "expected": []}
-];
+const from = new Intl.DateTimeFormat('sv-SE', {
+  timeZone: 'Europe/Budapest'
+}).format(new Date());
 
-const from = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Budapest' }).format(new Date());
 const end = new Date(from + 'T00:00:00Z');
 end.setUTCDate(end.getUTCDate() + 12);
 const until = end.toISOString().slice(0, 10);
 
-const clinicKeys = label => Object.keys(clinics).filter(key => clinics[key].test(label));
-const exactButton = (page, name) => page.getByRole('button', { name, exact: true });
-const visible = locator => locator.filter({ visible: true });
-const emptyMonth = page => visible(page.getByText(/No slot available this month/i));
+const clinicKeys = label =>
+  Object.keys(clinics).filter(key => clinics[key].test(label));
+
+const exactButton = (page, name) =>
+  page.getByRole('button', { name, exact: true });
+
+const visible = locator =>
+  locator.filter({ visible: true });
+
+const emptyMonth = page =>
+  visible(page.getByText(/No slot available this month/i));
+
+async function discoverProfiles(context) {
+  const page = await context.newPage();
+
+  try {
+    const response = await page.goto(directory, {
+      waitUntil: 'domcontentloaded'
+    });
+
+    if (!response || !response.ok()) {
+      throw Error('A munkatársak oldala nem elérhető.');
+    }
+
+    const cards = page.locator('.bp-card-title a');
+
+    await cards.first().waitFor();
+
+    const entries = await cards.evaluateAll(nodes =>
+      nodes.map(node => ({
+        name: node.textContent.trim(),
+        url: node.href
+      }))
+    );
+
+    const profiles = new Map();
+
+    for (const entry of entries) {
+      const url = new URL(entry.url);
+
+      const match = /^\/munkatarsak\/([a-z0-9-]+)\/?$/
+        .exec(url.pathname);
+
+      if (
+        url.origin !== new URL(site).origin ||
+        !match ||
+        !entry.name
+      ) {
+        throw Error('Érvénytelen munkatársi profil.');
+      }
+
+      profiles.set(match[1], {
+        name: entry.name,
+        path: match[1]
+      });
+    }
+
+    if (profiles.size < 30) {
+      throw Error(
+        'Gyanúsan kevés munkatárs: ' + profiles.size
+      );
+    }
+
+    console.log(
+      'Automatikusan felismert munkatársak: ' +
+      profiles.size
+    );
+
+    return [...profiles.values()];
+
+  } finally {
+    await page.close();
+  }
+}
 
 async function rejectOptionalCookies(banner) {
-  await banner.getByText('Sütik beállítása', { exact: true }).click();
+  await banner.getByText(
+    'Sütik beállítása',
+    { exact: true }
+  ).click();
 
-  const save = banner.getByText('Beállítások mentése', { exact: true });
+  const save = banner.getByText(
+    'Beállítások mentése',
+    { exact: true }
+  );
+
   await save.waitFor({ state: 'visible' });
 
   const optionalCookies = [];
-  for (const checkbox of await visible(banner.getByRole('checkbox')).all()) {
+
+  for (
+    const checkbox of
+    await visible(banner.getByRole('checkbox')).all()
+  ) {
     if (await checkbox.isEnabled()) {
       optionalCookies.push(checkbox);
     }
   }
 
   if (optionalCookies.length !== 3) {
-    throw Error(`A sütis ablakban 3 opcionális kapcsolót vártam, de ${optionalCookies.length} található.`);
+    throw Error(
+      `A sütis ablakban 3 opcionális kapcsolót vártam, de ${optionalCookies.length} található.`
+    );
   }
 
   for (const checkbox of optionalCookies) {
@@ -102,8 +144,12 @@ async function continueBooking(page) {
       await next.click();
       return;
     } catch (error) {
-      // A sütis ablak a Tovább gomb megjelenése után is betöltődhet.
-      if (error.name !== 'TimeoutError' || !(await banner.isVisible())) throw error;
+      if (
+        error.name !== 'TimeoutError' ||
+        !(await banner.isVisible())
+      ) {
+        throw error;
+      }
     }
   }
 
@@ -112,152 +158,463 @@ async function continueBooking(page) {
 }
 
 function normalizeBookingDate(value) {
-  const parts = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(value);
-  if (!parts) throw Error('Érvénytelen dátum a foglalóban: ' + value);
-  const [, year, month, day] = parts;
-  const date = `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;
-  const parsed = new Date(date + 'T00:00:00Z');
-  if (Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== date) {
-    throw Error('Érvénytelen dátum a foglalóban: ' + value);
+  const parts = /^(\d{4})-(\d{1,2})-(\d{1,2})$/
+    .exec(value);
+
+  if (!parts) {
+    throw Error('Érvénytelen dátum: ' + value);
   }
+
+  const [, year, month, day] = parts;
+
+  const date =
+    `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;
+
+  const parsed = new Date(date + 'T00:00:00Z');
+
+  if (
+    Number.isNaN(parsed.getTime()) ||
+    parsed.toISOString().slice(0, 10) !== date
+  ) {
+    throw Error('Érvénytelen dátum: ' + value);
+  }
+
   return date;
 }
 
 async function selectMonth(page, date) {
   const fields = page.locator('select:visible');
-  const month = fields.filter({ has: page.locator('option').filter({ hasText: /^January$/ }) });
-  const year = fields.filter({ has: page.locator('option').filter({ hasText: /^2027$/ }) });
+
+  const month = fields.filter({
+    has: page.locator('option').filter({
+      hasText: /^January$/
+    })
+  });
+
+  const year = fields.filter({
+    has: page.locator('option').filter({
+      hasText: /^\d{4}$/
+    })
+  });
+
   const yearValue = String(date.getUTCFullYear());
   const monthValue = String(date.getUTCMonth());
 
-  if (await year.inputValue() !== yearValue) await year.selectOption(yearValue);
-  if (await month.inputValue() !== monthValue) await month.selectOption(monthValue);
-  if (await year.inputValue() !== yearValue || await month.inputValue() !== monthValue) {
-    throw Error('A foglaló nem állt a keresett hónapra: ' + date.toISOString().slice(0, 7));
+  if (await year.inputValue() !== yearValue) {
+    await year.selectOption(yearValue);
+  }
+
+  if (await month.inputValue() !== monthValue) {
+    await month.selectOption(monthValue);
+  }
+
+  if (
+    await year.inputValue() !== yearValue ||
+    await month.inputValue() !== monthValue
+  ) {
+    throw Error(
+      'A foglaló nem állt a keresett hónapra.'
+    );
   }
 }
 
 async function firstAvailableDate(page) {
-  const day = page.locator('td.selectable.selected[data-id]:visible');
+  const day = page.locator(
+    'td.selectable.selected[data-id]:visible'
+  );
+
   const empty = emptyMonth(page);
 
   await day.or(empty).first().waitFor();
+
   if (!(await empty.count())) {
-    await page.locator('li.widgets-time-slot:visible').first().waitFor();
-    const date = normalizeBookingDate(await day.getAttribute('data-id'));
-    return date >= from && date < until ? date : null;
+    await page.locator(
+      'li.widgets-time-slot:visible'
+    ).first().waitFor();
+
+    const date = normalizeBookingDate(
+      await day.getAttribute('data-id')
+    );
+
+    if (date >= from && date < until) {
+      return date;
+    }
   }
 
-  const month = new Date(from.slice(0, 7) + '-01T00:00:00Z');
+  const month = new Date(
+    from.slice(0, 7) + '-01T00:00:00Z'
+  );
+
   while (month.toISOString().slice(0, 10) < until) {
     await selectMonth(page, month);
-    const monthKey = month.toISOString().slice(0, 7);
-    const unpaddedMonthKey = `${month.getUTCFullYear()}-${month.getUTCMonth() + 1}`;
-    const selectedDay = day.and(page.locator(`[data-id^="${monthKey}-"], [data-id^="${unpaddedMonthKey}-"]`));
+
+    const monthKey =
+      month.toISOString().slice(0, 7);
+
+    const unpaddedMonthKey =
+      `${month.getUTCFullYear()}-${month.getUTCMonth() + 1}`;
+
+    const selectedDay = day.and(
+      page.locator(
+        `[data-id^="${monthKey}-"], ` +
+        `[data-id^="${unpaddedMonthKey}-"]`
+      )
+    );
+
     await selectedDay.or(empty).first().waitFor();
 
     if (!(await empty.count())) {
-      await page.locator('li.widgets-time-slot:visible').first().waitFor();
-      const date = normalizeBookingDate(await selectedDay.getAttribute('data-id'));
-      if (date >= from && date < until) return date;
+      await page.locator(
+        'li.widgets-time-slot:visible'
+      ).first().waitFor();
+
+      const date = normalizeBookingDate(
+        await selectedDay.getAttribute('data-id')
+      );
+
+      if (date >= from && date < until) {
+        return date;
+      }
     }
 
     month.setUTCMonth(month.getUTCMonth() + 1);
   }
+
   return null;
 }
 
-async function booking(page, url, rooms, fallback, record) {
-  await page.goto(url, { waitUntil: 'domcontentloaded' });
+async function booking(
+  page,
+  url,
+  room,
+  fallback,
+  record
+) {
+  await page.goto(url, {
+    waitUntil: 'domcontentloaded'
+  });
+
   await continueBooking(page);
 
-  if (rooms) {
-    const select = visible(exactButton(page, 'Select'));
-    await select.nth(rooms.index).click();
-    if (await exactButton(page, 'Tovább').isVisible()) await continueBooking(page);
+  if (room) {
+    const select = visible(
+      exactButton(page, 'Select')
+    );
 
-    const chosen = page.locator('#cart-location-container').getByText(rooms.label, { exact: true });
+    await select.nth(room.index).click();
+
+    if (
+      await exactButton(page, 'Tovább').isVisible()
+    ) {
+      await continueBooking(page);
+    }
+
+    const chosen = page.locator(
+      '#cart-location-container'
+    ).getByText(room.label, { exact: true });
+
     await chosen.waitFor();
   }
 
   const date = await firstAvailableDate(page);
-  if (date) record(rooms?.key ?? fallback, date);
+
+  if (date) {
+    record(room?.key ?? fallback, date);
+  }
 }
 
-async function checkProfile(context, { name, path, expected }, incomplete) {
-  const result = { name, path, waitlistOnly: false, availability: {} };
+async function checkProfile(
+  context,
+  { name, path },
+  incomplete
+) {
+  const result = {
+    name,
+    path,
+    waitlistOnly: false,
+    availability: {}
+  };
+
   const page = await context.newPage();
 
+  let profileKeys = [];
+
+  const markIncomplete = keys => {
+    for (
+      const key of
+      keys.length ? keys : Object.keys(clinics)
+    ) {
+      incomplete.add(key);
+    }
+  };
+
   const record = (key, date) => {
-    if (key && (!result.availability[key] || date < result.availability[key])) {
+    if (
+      key &&
+      (
+        !result.availability[key] ||
+        date < result.availability[key]
+      )
+    ) {
       result.availability[key] = date;
     }
   };
 
   try {
-    await page.goto(site + path + '/', { waitUntil: 'domcontentloaded' });
-    await page.getByRole('heading', { name, exact: true }).first().waitFor();
+    const response = await page.goto(
+      site + path + '/',
+      { waitUntil: 'domcontentloaded' }
+    );
 
-    const bookingLinks = page.locator('a[href^="https://api.leadconnectorhq.com/booking/"][href*="/sv/"]:visible');
-    const links = [...new Set(await bookingLinks.evaluateAll(nodes => nodes.map(node => node.href)))];
-    const keys = clinicKeys(await page.locator('body').innerText());
+    if (!response || !response.ok()) {
+      throw Error('A profiloldal nem elérhető.');
+    }
 
-    result.waitlistOnly = !links.length && await page.getByRole('link', { name: /jelentkezés a várólistára/i })
-      .or(page.getByRole('button', { name: /jelentkezés a várólistára/i }))
-      .filter({ visible: true }).first().isVisible();
+    await page.locator('h1').filter({
+      hasText: name
+    }).first().waitFor();
 
-    if (result.waitlistOnly) return result;
-    if (!links.length) throw Error('Foglalógomb nem található');
+    const locations = await page.locator(
+      '.open-time .location'
+    ).allTextContents();
 
-    for (const url of links) {
+    profileKeys = clinicKeys(locations.join('\n'));
+
+    const buttons = await page.locator(
+      '.bp-booking a.bp-book-btn:visible'
+    ).evaluateAll(nodes =>
+      nodes.map(node => ({
+        label: node.textContent.trim(),
+        url: node.href,
+        location:
+          node.closest('.open-time')
+            ?.querySelector('.location')
+            ?.textContent.trim() || ''
+      }))
+    );
+
+    const services = new Map();
+
+    let hasWaitlist = false;
+    let hasUnknownButton = false;
+
+    for (const button of buttons) {
+      const url = new URL(button.url);
+
+      if (
+        /várólist/i.test(button.label) &&
+        url.pathname.includes('/widget/form/')
+      ) {
+        hasWaitlist = true;
+        continue;
+      }
+
+      if (
+        /online/i.test(button.label) &&
+        url.pathname.includes('/widget/bookings/')
+      ) {
+        continue;
+      }
+
+      if (
+        url.hostname === 'api.leadconnectorhq.com' &&
+        url.pathname.startsWith('/booking/') &&
+        url.pathname.includes('/sv/') &&
+        !/online/i.test(button.label)
+      ) {
+        const keys = clinicKeys(button.location);
+
+        if (!services.has(button.url)) {
+          services.set(button.url, {
+            url: button.url,
+            label: button.label,
+            keys
+          });
+        } else {
+          const existing = services.get(button.url);
+
+          existing.keys = [
+            ...new Set([...existing.keys, ...keys])
+          ];
+        }
+
+        continue;
+      }
+
+      hasUnknownButton = true;
+
+      console.warn(
+        name,
+        'Ismeretlen foglalógomb:',
+        button.label
+      );
+    }
+
+    if (hasUnknownButton) {
+      markIncomplete(profileKeys);
+    }
+
+    result.waitlistOnly =
+      services.size === 0 && hasWaitlist;
+
+    if (!services.size) {
+      console.log(
+        name,
+        result.waitlistOnly
+          ? 'Csak várólista.'
+          : 'Nincs személyes foglalógomb.'
+      );
+
+      return result;
+    }
+
+    console.log(
+      name,
+      'Személyes szolgáltatások:',
+      services.size
+    );
+
+    for (const service of services.values()) {
+      const keys = service.keys.length
+        ? service.keys
+        : profileKeys;
+
+      console.log('  Szolgáltatás:', service.label);
+
       try {
-        await page.goto(url, { waitUntil: 'domcontentloaded' });
+        await page.goto(service.url, {
+          waitUntil: 'domcontentloaded'
+        });
+
         await continueBooking(page);
 
-        const select = visible(exactButton(page, 'Select'));
-        const date = page.locator('td.selectable.selected[data-id]:visible');
-        await select.first().or(date).or(emptyMonth(page)).first().waitFor();
+        const select = visible(
+          exactButton(page, 'Select')
+        );
 
-        const rooms = await select.evaluateAll(buttons => buttons.map(button => {
-          for (let row = button.parentElement; row; row = row.parentElement) {
-            const labels = row.innerText.split('\n').map(s => s.trim()).filter(s => /szoba/i.test(s));
-            if (labels.length === 1) return labels[0];
-            if (labels.length > 1) break;
-          }
-          return '';
-        }));
+        const date = page.locator(
+          'td.selectable.selected[data-id]:visible'
+        );
+
+        await select.first()
+          .or(date)
+          .or(emptyMonth(page))
+          .first()
+          .waitFor();
+
+        const rooms = await select.evaluateAll(
+          buttons => buttons.map(button => {
+            for (
+              let row = button.parentElement;
+              row;
+              row = row.parentElement
+            ) {
+              const labels = row.innerText
+                .split('\n')
+                .map(s => s.trim())
+                .filter(s => /szoba/i.test(s));
+
+              if (labels.length === 1) {
+                return labels[0];
+              }
+
+              if (labels.length > 1) {
+                break;
+              }
+            }
+
+            return '';
+          })
+        );
 
         if (!rooms.length) {
-          if (keys.length !== 1) throw Error('A foglaló nem jelzi egyértelműen a rendelőt');
+          if (keys.length !== 1) {
+            throw Error(
+              'A rendelő nem azonosítható egyértelműen.'
+            );
+          }
+
           const value = await firstAvailableDate(page);
-          if (value) record(keys[0], value);
+
+          if (value) {
+            record(keys[0], value);
+          }
         }
 
         for (const [index, label] of rooms.entries()) {
-          const [key] = clinicKeys(label);
-          if (!key) throw Error('Ismeretlen szoba');
-          const room = { index, key, label };
+          const roomKeys = clinicKeys(label);
+
+          if (roomKeys.length !== 1) {
+            markIncomplete(keys);
+
+            console.error(
+              name,
+              'Ismeretlen szoba:',
+              label
+            );
+
+            continue;
+          }
+
+          const key = roomKeys[0];
+
+          const room = {
+            index,
+            key,
+            label
+          };
 
           try {
             try {
-              await booking(page, url, room, null, record);
+              await booking(
+                page,
+                service.url,
+                room,
+                null,
+                record
+              );
             } catch (error) {
-              if (error.name !== 'TimeoutError') throw error;
-              console.warn(name, label, 'Időtúllépés, újrapróbálás.');
-              await booking(page, url, room, null, record);
+              if (error.name !== 'TimeoutError') {
+                throw error;
+              }
+
+              console.warn(
+                name,
+                label,
+                'Időtúllépés, újrapróbálás.'
+              );
+
+              await booking(
+                page,
+                service.url,
+                room,
+                null,
+                record
+              );
             }
           } catch (error) {
             incomplete.add(key);
-            console.error(name, label, error.message);
+
+            console.error(
+              name,
+              label,
+              error.message
+            );
           }
         }
       } catch (error) {
-        for (const key of keys.length ? keys : expected) incomplete.add(key);
-        console.error(name, page.url(), error.message);
+        markIncomplete(keys);
+
+        console.error(
+          name,
+          service.label,
+          error.message
+        );
       }
     }
   } catch (error) {
-    for (const key of expected.length ? expected : Object.keys(clinics)) incomplete.add(key);
+    markIncomplete(profileKeys);
+
     console.error(name, error.message);
   } finally {
     await page.close();
@@ -267,37 +624,133 @@ async function checkProfile(context, { name, path, expected }, incomplete) {
 }
 
 async function main() {
-  const browser = await chromium.launch({ executablePath: process.env.BP_CHROMIUM });
+  const browser = await chromium.launch({
+    executablePath: process.env.BP_CHROMIUM
+  });
+
   try {
-    const context = await browser.newContext({ timezoneId: 'Europe/Budapest' });
+    const context = await browser.newContext({
+      timezoneId: 'Europe/Budapest'
+    });
+
     context.setDefaultTimeout(20000);
 
+    const profiles = await discoverProfiles(context);
+
     const incomplete = new Set();
+
     const selectedPath = process.argv[2];
-    const selected = selectedPath ? profiles.filter(profile => profile.path === selectedPath) : profiles;
-    if (!selected.length) throw Error('Ismeretlen profil: ' + selectedPath);
+
+    const selected = selectedPath
+      ? profiles.filter(
+          profile => profile.path === selectedPath
+        )
+      : profiles;
+
+    if (!selected.length) {
+      throw Error(
+        'Ismeretlen profil: ' + selectedPath
+      );
+    }
 
     const results = [];
+
+    let failedProfiles = 0;
+
     for (const [index, profile] of selected.entries()) {
-      console.log(`[${index + 1}/${selected.length}] ${profile.name}`);
+      console.log(
+        `[${index + 1}/${selected.length}] ${profile.name}`
+      );
 
       const profileIncomplete = new Set();
-      let result = await checkProfile(context, profile, profileIncomplete);
+
+      let result = await checkProfile(
+        context,
+        profile,
+        profileIncomplete
+      );
 
       if (profileIncomplete.size) {
-        console.warn(profile.name, 'Hiányos ellenőrzés, a profil újrapróbálása.');
+        console.warn(
+          profile.name,
+          'Hiányos ellenőrzés, újrapróbálás.'
+        );
+
         profileIncomplete.clear();
-        result = await checkProfile(context, profile, profileIncomplete);
+
+        result = await checkProfile(
+          context,
+          profile,
+          profileIncomplete
+        );
       }
 
-      for (const key of profileIncomplete) incomplete.add(key);
+      if (profileIncomplete.size) {
+        failedProfiles++;
+      }
+
+      for (const key of profileIncomplete) {
+        incomplete.add(key);
+      }
+
       results.push(result);
     }
 
-    const output = join(__dirname, selectedPath ? 'bp-kereso-adatok-celzott.json' : 'bp-kereso-adatok-bovitett.json');
-    await writeFile(output + '.tmp', JSON.stringify({ from, until, incomplete: [...incomplete], profiles: results }, null, 2) + '\n');
+    console.log('--- ÖSSZESÍTÉS ---');
+
+    console.log(
+      'Felismert munkatársak:',
+      profiles.length
+    );
+
+    console.log(
+      'Ellenőrzött profilok:',
+      results.length
+    );
+
+    console.log(
+      'Hiányosan ellenőrzött profilok:',
+      failedProfiles
+    );
+
+    console.log(
+      'Várólistás profilok:',
+      results.filter(p => p.waitlistOnly).length
+    );
+
+    console.log(
+      'Szabad időponttal rendelkező munkatársak:',
+      results.filter(
+        p => Object.keys(p.availability).length
+      ).length
+    );
+
+    console.log(
+      'Érintett rendelők:',
+      [...incomplete]
+    );
+
+    const output = join(
+      __dirname,
+      selectedPath
+        ? 'bp-kereso-adatok-celzott.json'
+        : 'bp-kereso-adatok-bovitett.json'
+    );
+
+    await writeFile(
+      output + '.tmp',
+      JSON.stringify({
+        from,
+        until,
+        incomplete: [...incomplete],
+        profiles: results
+      }, null, 2) + '\n'
+    );
+
     await rename(output + '.tmp', output);
+
     console.log(output);
+
   } finally {
     await browser.close();
   }
