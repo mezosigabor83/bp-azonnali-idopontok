@@ -755,6 +755,8 @@ async function main() {
         from,
         until,
         incomplete: [...incomplete],
+        failedProfiles,
+        discoveredProfiles: profiles.length,
         profiles: results
       }, null, 2) + '\n'
     );
