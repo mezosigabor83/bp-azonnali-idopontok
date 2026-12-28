@@ -441,6 +441,18 @@ async function checkProfile(
         continue;
       }
 
+      // A nem foglalási célú tartalmi linkek nem hibák.
+      // A foglalásra utaló, de ismeretlen linkek továbbra is hibát jeleznek.
+      const bookingLike =
+        /leadconnectorhq\.com$|gohighlevel\.com$/i.test(url.hostname) ||
+        /(?:^|\/)(?:booking|bookings|calendar|appointment|form|foglalas|idopont)(?:\/|$)/i.test(url.pathname) ||
+        /foglal|időpont|konzultáci|teráp|ülés|várólist|jelentkez|booking|appointment/i.test(button.label);
+
+      if (!bookingLike) {
+        console.log(name, 'Tartalmi gomb kihagyva:', button.label);
+        continue;
+      }
+
       hasUnknownButton = true;
 
       console.warn(
