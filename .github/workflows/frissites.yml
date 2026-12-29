@@ -3,7 +3,7 @@ name: Szabad időpontok frissítése
 on:
   workflow_dispatch:
   schedule:
-    - cron: '7,22,37,52 * * * *'
+    - cron: '7,37 * * * *'
 
 permissions:
   contents: read
@@ -17,7 +17,7 @@ concurrency:
 jobs:
   frissites:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 60
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -28,7 +28,7 @@ jobs:
           node-version: '22'
       - run: npm install --no-save --no-package-lock playwright@1.57.0
       - run: npx playwright install --with-deps chromium
-      - run: node bp-kereso-frissito-v6.cjs
+      - run: node bp-kereso-frissito-v6-uj.cjs
       - run: node publish-data.cjs
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
