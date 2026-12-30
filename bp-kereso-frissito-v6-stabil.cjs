@@ -265,18 +265,40 @@ async function calendarDates(page, monthKey) {
     nodes
       .filter(node => {
         const rect = node.getBoundingClientRect();
+        const raw = String(node.getAttribute('data-id') || '');
+        const parts = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(raw);
+        const normalized = parts
+          ? `${parts[1]}-${parts[2].padStart(2, '0')}-${parts[3].padStart(2, '0')}`
+          : '';
         return (
           rect.width > 0 &&
           rect.height > 0 &&
           node.classList.contains('selectable') &&
           !node.classList.contains('disabled') &&
-          String(node.getAttribute('data-id') || '').startsWith(key + '-')
+          normalized.startsWith(key + '-')
         );
       })
       .map(node => node.getAttribute('data-id'))
       .filter(Boolean),
     monthKey
   );
+}
+
+async function clickCalendarDate(page, date) {
+  const cells = await page.locator('td[data-id]').all();
+  for (const cell of cells) {
+    const raw = await cell.getAttribute('data-id');
+    if (!raw) continue;
+    try {
+      if (normalizeBookingDate(raw) === date) {
+        await cell.click({ timeout: profileTimeout });
+        return;
+      }
+    } catch {
+      // Másik hónap vagy hibás technikai cella; ezt kihagyjuk.
+    }
+  }
+  throw Error('A megtalált szabad nap nem kattintható: ' + date);
 }
 
 async function firstAvailableDate(page) {
@@ -300,11 +322,7 @@ async function firstAvailableDate(page) {
     for (const date of dates) {
       if (date < from || date >= until) continue;
 
-      const cellButton = page.locator(
-        `td[data-id="${date}"] button`
-      );
-
-      await cellButton.first().click({ timeout: profileTimeout });
+      await clickCalendarDate(page, date);
 
       const slots = page.locator('li.widgets-time-slot:visible');
 
