@@ -34,11 +34,14 @@ jobs:
 
       - run: npx playwright install --with-deps chromium
 
-      - run: node bp-kereso-frissito-v6-stabil.cjs
+      - name: Időpontok ellenőrzése
+        id: scrape
+        run: node bp-kereso-frissito-v6-stabil.cjs
         continue-on-error: true
 
-      - run: node publish-data.cjs
-        continue-on-error: true
+      - name: Adatok publikálása
+        if: steps.scrape.outcome == 'success'
+        run: node publish-data.cjs
 
       - name: Karbantartási oldal közzététele
         if: always()
