@@ -211,53 +211,31 @@ function normalizeBookingDate(value) {
 
 async function selectMonth(page, date) {
   const yearValue = String(date.getUTCFullYear());
-  const monthValue = String(date.getUTCMonth());
+  const monthName = [
+    'january', 'february', 'march', 'april', 'may', 'june',
+    'july', 'august', 'september', 'october', 'november', 'december'
+  ][date.getUTCMonth()];
 
-  // Az új foglalófelület nem ad aria-label értéket a selectekhez.
-  // Az opciók tartalma alapján azonosítjuk a hónap- és évválasztót.
-  const selects = page.locator('select');
-  const selectData = await selects.evaluateAll(nodes =>
-    nodes.map((node, index) => ({
-      index,
-      options: [...node.options].map(option => ({
-        value: option.value,
-        text: option.textContent.trim()
-      }))
-    }))
-  );
+  // A foglalófelület a saját hónapváltó gombján frissíti az elérhetőségi
+  // API-t. A selectOption() önmagában néha csak a feliratot állítja át,
+  // ezért a látható Next month vezérlőt használjuk.
+  const next = page.getByRole('button', { name: 'Next month', exact: true });
+  const monthButton = page.locator('button').filter({
+    hasText: new RegExp(`^${monthName}$`, 'i')
+  }).first();
+  const yearButton = page.locator('button').filter({
+    hasText: new RegExp(`^${yearValue}$`)
+  }).first();
 
-  const monthData = selectData.find(item =>
-    item.options.some(option => option.text === 'January')
-  );
-
-  const yearData = selectData.find(item =>
-    item.options.length > 0 &&
-    item.options.every(option => /^\d{4}$/.test(option.text))
-  );
-
-  if (!monthData || !yearData) {
-    throw Error('A hónap- vagy évválasztó nem található.');
+  for (let attempt = 0; attempt < 24; attempt++) {
+    const currentMonth = (await monthButton.textContent() || '').trim().toLowerCase();
+    const currentYear = (await yearButton.textContent() || '').trim();
+    if (currentMonth === monthName && currentYear === yearValue) return;
+    await next.click();
+    await page.waitForTimeout(300);
   }
 
-  const month = selects.nth(monthData.index);
-  const year = selects.nth(yearData.index);
-
-  if (await year.inputValue() !== yearValue) {
-    await year.selectOption(yearValue);
-  }
-
-  if (await month.inputValue() !== monthValue) {
-    await month.selectOption(monthValue);
-  }
-
-  if (
-    await year.inputValue() !== yearValue ||
-    await month.inputValue() !== monthValue
-  ) {
-    throw Error(
-      'A foglaló nem állt a keresett hónapra.'
-    );
-  }
+  throw Error('A foglaló nem állt a keresett hónapra.');
 }
 
 async function calendarDates(page, monthKey) {
