@@ -28,7 +28,7 @@ jobs:
           node-version: '22'
       - run: npm install --no-save --no-package-lock playwright@1.57.0
       - run: npx playwright install --with-deps chromium
-      - run: node bp-kereso-frissito-v6.cjs
+      - run: node bp-kereso-frissito-v6-stabil.cjs
       - run: node publish-data.cjs
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
