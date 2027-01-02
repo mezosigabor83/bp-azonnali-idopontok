@@ -33,7 +33,7 @@ jobs:
       - run: npx playwright install --with-deps chromium
 
       - name: Időpontok ellenőrzése
-        run: node bp-kereso-frissito-v6-stabil.cjs
+        run: node bp-kereso-frissito-v8-stabil.cjs
 
       - name: Adatok publikálása
         run: node publish-data.cjs
