@@ -232,7 +232,7 @@ async function selectMonth(page, date) {
   const next = visible(
     page.getByRole('button', { name: 'Next month', exact: true })
   ).first();
-  const selects = page.locator('select');
+  const selects = page.locator('select:visible');
   const selectData = await selects.evaluateAll(nodes =>
     nodes.map((node, index) => ({
       index,
